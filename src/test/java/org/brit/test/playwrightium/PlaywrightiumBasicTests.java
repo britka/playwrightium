@@ -63,7 +63,7 @@ public class PlaywrightiumBasicTests {
         textarea.sendKeys(paragraph);
 
         int checkBoxNum = faker.number().numberBetween(1, 4);
-        List<WebElement> checkboxes = driver.findElements(By.xpath("//input[@type='checkbox']"));
+        List<WebElement> checkboxes = driver.findElements(By.xpath("//form[@name='HTMLFormElements']//input[@type='checkbox']"));
         checkboxes.stream().filter(WebElement::isSelected).forEach(WebElement::click);
         WebElement checkBoxChecked = checkboxes.get(checkBoxNum - 1);
         String checkBoxValue = checkBoxChecked.getAttribute("value");
@@ -94,7 +94,7 @@ public class PlaywrightiumBasicTests {
         driver.findElement(By.cssSelector("input[value=submit][name=submitbutton]")).click();
 
         new WebDriverWait(driver, Duration.ofSeconds(10))
-                .until(ExpectedConditions.visibilityOfElementLocated(By.xpath("//h1[contains(.,'Processed Form Details')]")));
+                .until(ExpectedConditions.visibilityOfElementLocated(By.xpath("//h2[contains(.,'Submitted Values')]")));
 
         assertThat(getWebElementTextById("_valueusername", driver))
                 .isEqualTo(name);
@@ -200,10 +200,10 @@ public class PlaywrightiumBasicTests {
                 .moveToElement(driver.findElement(By.id("hoverdiv")))
                 .perform();
         driver.findElement(By.id("hoverlink")).click();
-        WebElement aReturn = driver.findElement(PlaywrightiumBy.byRole(AriaRole.LINK,
-                new ArialSearchOptions().setName(Pattern.compile("Return"))));
+        WebElement heading = driver.findElement(PlaywrightiumBy.byRole(AriaRole.HEADING,
+                new ArialSearchOptions().setName(Pattern.compile("Redirected"))));
         new WebDriverWait(driver, Duration.ofSeconds(5))
-                .until(ExpectedConditions.visibilityOf(aReturn));
+                .until(ExpectedConditions.visibilityOf(heading));
     }
 
     @Test
@@ -245,12 +245,13 @@ public class PlaywrightiumBasicTests {
 
     @Test
     public void sendKeysTest() {
-        driver.get("https://google.com");
-        WebElement element = driver.findElement(By.name("q"));
+        driver.get("https://testpages.eviltester.com/styled/basic-html-form-test.html");
+        WebElement element = driver.findElement(By.name("username"));
+        element.clear();
         element.sendKeys("Playwright.", "dev", Keys.ENTER);
-        List<WebElement> until = new WebDriverWait(driver, Duration.ofSeconds(10))
-                .until(ExpectedConditions.numberOfElementsToBeMoreThan(By.cssSelector("#rso div.g a>h3"), 8));
-        assertThat(until.stream().map(WebElement::getText).toList()).allMatch(s -> s.toLowerCase().contains("playwright"));
+        new WebDriverWait(driver, Duration.ofSeconds(10))
+                .until(ExpectedConditions.visibilityOfElementLocated(By.xpath("//h2[contains(.,'Submitted Values')]")));
+        assertThat(getWebElementTextById("_valueusername", driver)).isEqualTo("Playwright.dev");
     }
 
     @DataProvider(name = "frames")
