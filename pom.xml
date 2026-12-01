@@ -35,6 +35,7 @@
         <maven.compiler.target>17</maven.compiler.target>
         <playwright.version>1.65.1</playwright.version>
         <selenide.version>7.19.1</selenide.version>
+        <lombok.version>1.18.48</lombok.version>
     </properties>
 
     <distributionManagement>
@@ -108,7 +109,7 @@
         <dependency>
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
-            <version>1.18.48</version>
+            <version>${lombok.version}</version>
         </dependency>
         <dependency>
             <groupId>org.assertj</groupId>
@@ -209,6 +210,21 @@
 
     <build>
         <plugins>
+            <plugin>
+                <!-- JDK 23+ no longer runs annotation processors found on the classpath, so declare Lombok explicitly -->
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.16.0</version>
+                <configuration>
+                    <annotationProcessorPaths>
+                        <path>
+                            <groupId>org.projectlombok</groupId>
+                            <artifactId>lombok</artifactId>
+                            <version>${lombok.version}</version>
+                        </path>
+                    </annotationProcessorPaths>
+                </configuration>
+            </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>

@@ -63,6 +63,8 @@ jobs:
           java-version: '17'
       - name: Setup Maven Action
         uses: s4u/setup-maven-action@v1.22.0
+        with:
+          java-version: 17
       - name: install playwright
         run: mvn exec:java -e -D exec.mainClass=com.microsoft.playwright.CLI -D exec.args="install"
       - name: Build & Install
