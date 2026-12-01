@@ -39,14 +39,24 @@ jobs:
           check_name: 'Playwrightium local tests results'
           report_paths: '**/target/surefire-reports/TEST-*.xml'
           include_passed: true
-  playwrightium_selenoid:
+  playwrightium_remote:
     name: 'Playwrightium remote tests'
     runs-on: ubuntu-latest
-    #    container:
-    #      image: mcr.microsoft.com/playwright/java:v1.41.2-jammy
+    services:
+      selenium:
+        image: selenium/standalone-chromium:latest
+        ports:
+          - 4444:4444
+        options: >-
+          --shm-size=2g
+          --health-cmd "curl -sf http://localhost:4444/status"
+          --health-interval 5s
+          --health-retries 20
+        env:
+          # Route CDP connections through the Grid instead of the container's internal IP
+          SE_NODE_GRID_URL: http://localhost:4444
     steps:
-      - name: Start selenoid
-        uses: Xotabu4/selenoid-github-action@v2
+      - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
         with:
           distribution: 'temurin'
