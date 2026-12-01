@@ -72,9 +72,13 @@ public class PlaywrightWebElement extends RemoteWebElement {
             }
             locator.setInputFiles(Paths.get(toSend.toString()));
         } else {
+            // Send text and special keys in the given order, as WebDriver does.
+            // Leading text uses the fast fill(); text after a key press is typed so it lands at the caret.
             StringBuilder toSend = new StringBuilder();
+            boolean anythingSent = false;
             for (CharSequence charSequence : keysToSend) {
                 if (charSequence.length() == 1 && Keys.getKeyFromUnicode(charSequence.charAt(0)) != null) {
+                    anythingSent |= sendText(toSend, anythingSent);
                     var keyToPress = CaseUtils
                             .toCamelCase(Keys.getKeyFromUnicode(
                                             charSequence.charAt(0)).name(),
@@ -88,12 +92,26 @@ public class PlaywrightWebElement extends RemoteWebElement {
                         default -> keyToPress;
                     };
                     locator.press(keyToPress);
+                    anythingSent = true;
                 } else {
                     toSend.append(charSequence);
                 }
             }
-            locator.fill(toSend.toString());
+            sendText(toSend, anythingSent);
         }
+    }
+
+    private boolean sendText(StringBuilder text, boolean afterOtherInput) {
+        if (text.isEmpty()) {
+            return false;
+        }
+        if (afterOtherInput) {
+            locator.pressSequentially(text.toString());
+        } else {
+            locator.fill(text.toString());
+        }
+        text.setLength(0);
+        return true;
     }
 
     @Override
