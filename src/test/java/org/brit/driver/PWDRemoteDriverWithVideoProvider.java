@@ -13,7 +13,6 @@ public class PWDRemoteDriverWithVideoProvider implements WebDriverProvider {
         chromeOptions.setHeadless(true);
         chromeOptions.setRecordVideo(true);
         chromeOptions.merge(capabilities);
-        //new PlaywrightiumDriver("http://moon.aerokube.local", chromeOptions);
-        return new PlaywrightiumDriver("http://localhost:4444/wd/hub", chromeOptions);
+        return new PlaywrightiumDriver(System.getProperty("remote.url", "http://localhost:4444/wd/hub"), chromeOptions);
     }
 }

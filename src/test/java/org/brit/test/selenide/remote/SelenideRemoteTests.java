@@ -37,28 +37,10 @@ public final class SelenideRemoteTests {
     }
 
     /**
-     * This test is only for chromium
+     * Runs Chromium on a Selenium Grid (see {@code remote.url}) via Playwright's SELENIUM_REMOTE_URL support.
      */
     @Test
-    public void downloadSelenoidTest() throws IOException {
-        File test = generateTextFile();
-
-        open("https://the-internet.herokuapp.com/upload");
-        $("#file-upload").uploadFile(test);
-        $(PlaywrightiumBy.byRole(AriaRole.BUTTON, new ArialSearchOptions().setName("Upload"))).click();
-        $("#uploaded-files").shouldHave(text(test.getName()));
-
-        open("https://the-internet.herokuapp.com/download");
-        File download = $(By.linkText(test.getName())).download();
-        assertThat(download).hasSameTextualContentAs(test);
-        closeWebDriver();
-
-        File lastRecordedFile = getLastRecordedFile();
-        assertThat(lastRecordedFile).content().isNotEmpty();
-    }
-
-    @Test
-    public void downloadSelenoidWithVideoRecordRemoteTest() throws IOException {
+    public void uploadDownloadAndRecordVideoOnSeleniumGrid() throws IOException {
         File test = generateTextFile();
 
         open("https://the-internet.herokuapp.com/upload");
