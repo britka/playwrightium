@@ -13,7 +13,6 @@ import org.testng.annotations.Test;
 
 import static com.codeborne.selenide.Selenide.*;
 import static com.codeborne.selenide.TextCheck.FULL_TEXT;
-import static com.codeborne.selenide.WebDriverConditions.urlContaining;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -47,8 +46,12 @@ public final class SelenideDevicesTests {
     @Test
     public void geolocationTest() {
         Configuration.browser = PWDriverProvider.class.getName();
-        open("https://www.bing.com/maps");
-        $("button.locateMeBtn,a#LocateMeButton").click();
-        webdriver().shouldHave(urlContaining("46.655")).shouldHave(urlContaining("32.617"));
+        open("https://testpages.eviltester.com/styled/index.html");
+        String coordinates = executeJavaScript("""
+            return new Promise((resolve, reject) => navigator.geolocation.getCurrentPosition(
+                pos => resolve(pos.coords.latitude + "," + pos.coords.longitude),
+                err => reject(new Error(err.message))))
+            """);
+        assertThat(coordinates).isEqualTo("46.655,32.617");
     }
 }
