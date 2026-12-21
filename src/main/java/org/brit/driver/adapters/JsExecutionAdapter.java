@@ -5,7 +5,6 @@ import com.microsoft.playwright.ElementHandle;
 import com.microsoft.playwright.JSHandle;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.PlaywrightException;
-import com.microsoft.playwright.impl.TargetClosedError;
 import org.brit.element.converters.ElementHandleConverter;
 import org.brit.element.PlaywrightWebElement;
 import org.jspecify.annotations.Nullable;
@@ -78,7 +77,7 @@ public class JsExecutionAdapter {
 
   /**
    * Runs a script on a page that must be open. A script that closes the page itself ends with a
-   * {@link TargetClosedError}: then the call succeeds with {@code null}. Any other error is thrown.
+   * target-closed error: then the call succeeds with {@code null}. Any other error is thrown.
    */
   private @Nullable Object runOnOpenPage(Page page, Supplier<Object> script) {
     if (page.isClosed()) {
@@ -86,12 +85,17 @@ public class JsExecutionAdapter {
     }
     try {
       return script.get();
-    } catch (TargetClosedError e) {
-      if (closedDuringScript(page)) {
+    } catch (PlaywrightException e) {
+      if (isTargetClosed(e) && closedDuringScript(page)) {
         return null;
       }
       throw e;
     }
+  }
+
+  /** Playwright's {@code TargetClosedError} is an internal class, so the error is recognized by its message. */
+  private boolean isTargetClosed(PlaywrightException e) {
+    return e.getMessage() != null && e.getMessage().contains("has been closed");
   }
 
   /** The error can arrive before the page's close event, so the event is waited for briefly. */
@@ -103,7 +107,8 @@ public class JsExecutionAdapter {
       page.waitForClose(new Page.WaitForCloseOptions().setTimeout(CLOSE_TIMEOUT), () -> {});
       return true;
     } catch (PlaywrightException e) {
-      return false;
+      // The close event may have fired just before waiting started.
+      return page.isClosed();
     }
   }
 
