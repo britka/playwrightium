@@ -208,7 +208,7 @@ public class PlaywrightiumBasicTests {
 
     @Test
     public void actionTest() {
-        driver.get("https://testpages.herokuapp.com/styled/basic-html-form-test.html");
+        driver.get("https://testpages.eviltester.com/styled/basic-html-form-test.html");
 
         WebElement comments = driver.findElement(By.name("comments"));
 
