@@ -187,4 +187,34 @@ public class PlaywrightiumOptions extends MutableCapabilities {
         return (Boolean) getCapability("skipDownloadBrowsers");
     }
 
+    /**
+     * Extra command line arguments passed to the browser on launch.
+     * For example, to load a Chromium extension use
+     * {@code --disable-extensions-except=<dir>} and {@code --load-extension=<dir>}
+     * together with {@link #setUserDataDir(Path)}.
+     * Applies to local launches only.
+     */
+    public void setLaunchArgs(List<String> launchArgs) {
+        setCapability("launchArgs", launchArgs);
+    }
+
+    @Nullable
+    @SuppressWarnings("unchecked")
+    public List<String> getLaunchArgs() {
+        return (List<String>) getCapability("launchArgs");
+    }
+
+    /**
+     * User data directory. When set, the browser is started with a persistent context
+     * (required by Chromium to load extensions). Applies to local launches only.
+     */
+    public void setUserDataDir(Path userDataDir) {
+        setCapability("userDataDir", userDataDir);
+    }
+
+    @Nullable
+    public Path getUserDataDir() {
+        return (Path) getCapability("userDataDir");
+    }
+
 }

@@ -103,6 +103,13 @@ public class PlaywrightiumDriver extends RemoteWebDriver implements TakesScreens
         }
 
 
+        List<String> launchArgs = this.options.getLaunchArgs();
+        Path userDataDir = this.options.getUserDataDir();
+        if (launchArgs != null) {
+            launchOptions.setArgs(launchArgs);
+        }
+
+        String effectiveBrowserType = browserType;
         if (device != null) {
             newContextOptions
                     .setDeviceScaleFactor(device.getDeviceScaleFactor())
@@ -110,12 +117,14 @@ public class PlaywrightiumDriver extends RemoteWebDriver implements TakesScreens
                     .setIsMobile(device.isMobile())
                     .setUserAgent(device.getUserAgent())
                     .setViewportSize(device.getViewport());
-            browserContext =
-                    getBrowserType(device.getDefaultBrowserType())
-                            .launch(launchOptions)
-                            .newContext(newContextOptions);
+            effectiveBrowserType = device.getDefaultBrowserType();
+        }
+
+        if (userDataDir != null) {
+            browserContext = getBrowserType(effectiveBrowserType)
+                    .launchPersistentContext(userDataDir, toPersistentOptions(launchOptions, newContextOptions));
         } else {
-            browserContext = getBrowserType(browserType)
+            browserContext = getBrowserType(effectiveBrowserType)
                     .launch(launchOptions)
                     .newContext(newContextOptions);
         }
@@ -317,6 +326,38 @@ public class PlaywrightiumDriver extends RemoteWebDriver implements TakesScreens
     @Override
     public String getPageSource() {
         return page.content();
+    }
+
+    private static BrowserType.LaunchPersistentContextOptions toPersistentOptions(
+            BrowserType.LaunchOptions launch, Browser.NewContextOptions ctx) {
+        BrowserType.LaunchPersistentContextOptions o = new BrowserType.LaunchPersistentContextOptions()
+                .setHeadless(launch.headless)
+                .setDownloadsPath(launch.downloadsPath)
+                .setArgs(launch.args)
+                .setAcceptDownloads(ctx.acceptDownloads)
+                .setIgnoreHTTPSErrors(ctx.ignoreHTTPSErrors)
+                .setRecordVideoDir(ctx.recordVideoDir)
+                .setLocale(ctx.locale)
+                .setTimezoneId(ctx.timezoneId)
+                .setGeolocation(ctx.geolocation)
+                .setPermissions(ctx.permissions)
+                .setUserAgent(ctx.userAgent);
+        if (ctx.deviceScaleFactor != null) {
+            o.setDeviceScaleFactor(ctx.deviceScaleFactor);
+        }
+        if (ctx.hasTouch != null) {
+            o.setHasTouch(ctx.hasTouch);
+        }
+        if (ctx.isMobile != null) {
+            o.setIsMobile(ctx.isMobile);
+        }
+        if (launch.channel instanceof String channel) {
+            o.setChannel(channel);
+        }
+        if (ctx.viewportSize != null && ctx.viewportSize.isPresent()) {
+            o.setViewportSize(ctx.viewportSize.get().width, ctx.viewportSize.get().height);
+        }
+        return o;
     }
 
     @Override
