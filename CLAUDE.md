@@ -22,7 +22,7 @@ mvn -P release deploy                                        # release: sources,
 Remote tests expect a Grid at `http://localhost:4444/wd/hub` (override with `-Dremote.url=...`). Start one like CI does:
 `docker run -d -p 4444:4444 --shm-size=2g -e SE_NODE_GRID_URL=http://localhost:4444 selenium/standalone-chromium` — without `SE_NODE_GRID_URL` Playwright tries to reach Chrome's CDP at the container's internal IP and times out. When mapping to another host port, set `SE_NODE_GRID_URL` to that port.
 
-Tests use TestNG and hit live external sites (e.g. `testpages.herokuapp.com` / `testpages.eviltester.com`), so they need network access. Test driver providers run headed (`headless=false`) by default; CI wraps local tests in `xvfb-run`. Tests write artifacts to `build/` (videos, downloads, reports) and `tracing/`.
+Tests use TestNG and hit live external sites (e.g. `testpages.eviltester.com`), so they need network access. Test driver providers run headed (`headless=false`) by default; CI wraps local tests in `xvfb-run`. Tests write artifacts to `build/` (videos, downloads, reports) and `tracing/`.
 
 ## Architecture
 

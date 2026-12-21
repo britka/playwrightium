@@ -45,7 +45,7 @@ public final class SelenideBasicTests {
 
     @Test
     public void basicFunctionalTests() {
-        open("https://testpages.herokuapp.com/styled/basic-html-form-test.html");
+        open("https://testpages.eviltester.com/styled/basic-html-form-test.html");
 
         String name = faker.internet().emailAddress("some+2334777");
         String password = faker.credentials().password();
