@@ -176,6 +176,21 @@ public final class SelenideBasicTests {
     }
 
 
+    @Test
+    public void closeWindowFromScriptTest() {
+        open("https://testpages.eviltester.com/styled/basic-html-form-test.html");
+        String original = webdriver().object().getWindowHandle();
+
+        executeJavaScript("window.open('about:blank', 'popup')");
+        switchTo().window("popup");
+        Object result = executeJavaScript("window.close()");
+        assertThat(result).isNull();
+        assertThat(webdriver().object().getWindowHandles()).containsExactly(original);
+
+        switchTo().window(original);
+        $(By.name("username")).setValue("still working").shouldHave(value("still working"));
+    }
+
     @DataProvider
     private Object[][] dataProvider() {
         return new Object[][]{

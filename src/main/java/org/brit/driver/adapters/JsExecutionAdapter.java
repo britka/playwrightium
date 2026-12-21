@@ -4,6 +4,7 @@ import com.codeborne.selenide.impl.WebElementSource;
 import com.microsoft.playwright.ElementHandle;
 import com.microsoft.playwright.JSHandle;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.PlaywrightException;
 import org.brit.element.converters.ElementHandleConverter;
 import org.brit.element.PlaywrightWebElement;
 import org.jspecify.annotations.Nullable;
@@ -25,9 +26,22 @@ public class JsExecutionAdapter {
    * @param page   The Playwright page object where the script will be executed.
    * @param script The JavaScript code to be executed.
    * @param args   The arguments to pass to the script.
-   * @return The result of executing the script.
+   * @return The result of executing the script, or {@code null} when the script closed the page
+   * (for example {@code window.close()}), as with ChromeDriver.
    */
-  public Object executeScript(Page page, String script, Object... args) {
+  public @Nullable Object executeScript(Page page, String script, Object... args) {
+    try {
+      return evaluate(page, script, args);
+    } catch (PlaywrightException e) {
+      // A page that closes itself ends the evaluation with a TargetClosedError.
+      if (page.isClosed()) {
+        return null;
+      }
+      throw e;
+    }
+  }
+
+  private Object evaluate(Page page, String script, Object... args) {
     String modifiedScript = removeReturnKeyword(script);
 
     var arguments = args.length > 0 ? transformArguments(args) : List.of();
