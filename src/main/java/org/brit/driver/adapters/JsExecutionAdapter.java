@@ -5,9 +5,11 @@ import com.microsoft.playwright.ElementHandle;
 import com.microsoft.playwright.JSHandle;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.PlaywrightException;
+import com.microsoft.playwright.impl.TargetClosedError;
 import org.brit.element.converters.ElementHandleConverter;
 import org.brit.element.PlaywrightWebElement;
 import org.jspecify.annotations.Nullable;
+import org.openqa.selenium.NoSuchWindowException;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.WrapsElement;
 
@@ -15,10 +17,13 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Supplier;
 import java.util.stream.IntStream;
 
 public class JsExecutionAdapter {
   private static final ElementHandleConverter converter = new ElementHandleConverter();
+  /** How long to wait for the close event of a page that closed itself during a script, in milliseconds. */
+  private static final double CLOSE_TIMEOUT = 1_000;
 
   /**
    * Executes a JavaScript script on a Playwright page.
@@ -28,17 +33,10 @@ public class JsExecutionAdapter {
    * @param args   The arguments to pass to the script.
    * @return The result of executing the script, or {@code null} when the script closed the page
    * (for example {@code window.close()}), as with ChromeDriver.
+   * @throws NoSuchWindowException if the page was closed before the call.
    */
   public @Nullable Object executeScript(Page page, String script, Object... args) {
-    try {
-      return evaluate(page, script, args);
-    } catch (PlaywrightException e) {
-      // A page that closes itself ends the evaluation with a TargetClosedError.
-      if (page.isClosed()) {
-        return null;
-      }
-      throw e;
-    }
+    return runOnOpenPage(page, () -> evaluate(page, script, args));
   }
 
   private Object evaluate(Page page, String script, Object... args) {
@@ -70,9 +68,46 @@ public class JsExecutionAdapter {
    * @param page   The Playwright page object where the script will be executed.
    * @param script The JavaScript code to be executed.
    * @param args   The arguments to pass to the script.
-   * @return A promise of the result of executing the asynchronous script.
+   * @return A promise of the result of executing the asynchronous script, or {@code null} when the
+   * script closed the page.
+   * @throws NoSuchWindowException if the page was closed before the call.
    */
-  public Object executeAsyncScript(Page page, String script, Object... args) {
+  public @Nullable Object executeAsyncScript(Page page, String script, Object... args) {
+    return runOnOpenPage(page, () -> evaluateAsync(page, script, args));
+  }
+
+  /**
+   * Runs a script on a page that must be open. A script that closes the page itself ends with a
+   * {@link TargetClosedError}: then the call succeeds with {@code null}. Any other error is thrown.
+   */
+  private @Nullable Object runOnOpenPage(Page page, Supplier<Object> script) {
+    if (page.isClosed()) {
+      throw new NoSuchWindowException("No such window: the page has already been closed");
+    }
+    try {
+      return script.get();
+    } catch (TargetClosedError e) {
+      if (closedDuringScript(page)) {
+        return null;
+      }
+      throw e;
+    }
+  }
+
+  /** The error can arrive before the page's close event, so the event is waited for briefly. */
+  private boolean closedDuringScript(Page page) {
+    if (page.isClosed()) {
+      return true;
+    }
+    try {
+      page.waitForClose(new Page.WaitForCloseOptions().setTimeout(CLOSE_TIMEOUT), () -> {});
+      return true;
+    } catch (PlaywrightException e) {
+      return false;
+    }
+  }
+
+  private Object evaluateAsync(Page page, String script, Object... args) {
     String modifiedScript = removeReturnKeyword(script);
     if (args.length > 0) {
       return page.evaluate("async () => {%s}".formatted(modifiedScript), transformArguments(args));
