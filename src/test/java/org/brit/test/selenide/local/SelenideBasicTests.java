@@ -12,6 +12,7 @@ import org.brit.locators.ArialSearchOptions;
 import org.brit.locators.PlaywrightiumBy;
 import org.openqa.selenium.Alert;
 import org.openqa.selenium.By;
+import org.openqa.selenium.NoSuchWindowException;
 import org.testng.annotations.*;
 
 import java.io.File;
@@ -26,6 +27,7 @@ import static com.codeborne.selenide.Selectors.byTagAndText;
 import static com.codeborne.selenide.Selenide.*;
 import static com.codeborne.selenide.TextCheck.FULL_TEXT;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.InstanceOfAssertFactories.LIST;
 import static org.brit.test.selenide.Utils.generateTextFile;
 
@@ -175,6 +177,43 @@ public final class SelenideBasicTests {
         $$x("//frame").shouldHave(size(5));
     }
 
+
+    @Test
+    public void closeWindowFromScriptTest() {
+        open("https://testpages.eviltester.com/styled/basic-html-form-test.html");
+        String original = webdriver().object().getWindowHandle();
+
+        openPopup();
+        Object result = executeJavaScript("window.close()");
+        assertThat(result).isNull();
+        assertThat(webdriver().object().getWindowHandles()).containsExactly(original);
+        // The driver is still on the closed page: a script there is an error, not null.
+        assertThatThrownBy(() -> executeJavaScript("return document.title")).isInstanceOf(NoSuchWindowException.class);
+
+        switchTo().window(original);
+        assertThatThrownBy(() -> executeJavaScript("return missingFunction()")).hasMessageContaining("missingFunction");
+        $(By.name("username")).setValue("still working").shouldHave(value("still working"));
+    }
+
+    @Test
+    public void closeWindowFromAsyncScriptTest() {
+        open("https://testpages.eviltester.com/styled/basic-html-form-test.html");
+        String original = webdriver().object().getWindowHandle();
+
+        openPopup();
+        Object result = executeAsyncJavaScript("window.close()");
+        assertThat(result).isNull();
+        assertThat(webdriver().object().getWindowHandles()).containsExactly(original);
+        assertThatThrownBy(() -> executeAsyncJavaScript("return document.title")).isInstanceOf(NoSuchWindowException.class);
+
+        switchTo().window(original);
+        $(By.name("username")).setValue("still working").shouldHave(value("still working"));
+    }
+
+    private void openPopup() {
+        executeJavaScript("window.open('about:blank', 'popup')");
+        switchTo().window("popup");
+    }
 
     @DataProvider
     private Object[][] dataProvider() {
